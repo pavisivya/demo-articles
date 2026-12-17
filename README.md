@@ -6,7 +6,7 @@ Spring Boot service that builds an author's **history** from the HackerRank json
 GET /api/v1/authors/{username}/history   →   ["<about>", "<title 1>", "<title 2>", ...]
 ```
 
-> **Status:** Phase 1 (implementation and unit tests) is complete. Docker (Phase 2) is next. See [Progress.md](Progress.md).
+> **Status:** Phase 1 (implementation and tests) and Phase 2 (local Docker) are complete. See [Progress.md](Progress.md).
 
 ## Documentation
 
@@ -25,7 +25,7 @@ GET /api/v1/authors/{username}/history   →   ["<about>", "<title 1>", "<title 
 |------|---------|-------|
 | JDK | 21 or newer (compiled with `--release 21`; also tested on JDK 25) | `java -version` |
 | Maven | Optional: the bundled wrapper `./mvnw` downloads the right version | `./mvnw -v` |
-| Docker | Phase 2 only | `docker --version` |
+| Docker | Optional: Docker Engine / Desktop with Compose v2, for the Docker setup | `docker compose version` |
 
 ---
 
@@ -102,6 +102,59 @@ Send an `X-Request-Id` header to trace a request in the logs. If you don't send 
 
 ---
 
+## Running with Docker
+
+The multi-stage [`Dockerfile`](Dockerfile) builds with JDK 21 and runs on a JRE 21 image as a non-root user. It has a health check, and `JAVA_TOOL_OPTIONS` defaults to container-aware memory settings.
+
+| Stage | Purpose |
+|-------|---------|
+| `build` | Compiles with the Maven wrapper (dependencies cached between builds) |
+| `test` | Runs `./mvnw verify`: all tests plus the coverage gate |
+| `runtime` (default) | Small layered image that runs the service |
+
+### Run the service
+
+```bash
+docker compose up --build           # http://localhost:8080
+docker compose down                 # stop and remove
+```
+
+If port 8080 is already in use on your machine, choose another host port:
+
+```bash
+HOST_PORT=18080 docker compose up --build
+curl -s http://localhost:18080/api/v1/authors/epaga/history
+```
+
+Every setting in the [Configuration](#configuration) table can be overridden the same way (inline, in a `.env` file, or by editing `docker-compose.yml`):
+
+```bash
+UPSTREAM_MAX_CONCURRENCY=10 UPSTREAM_MIN_CONCURRENCY=2 docker compose up --build
+```
+
+Without Compose:
+
+```bash
+docker build -t articles-demo:local .
+docker run --rm -p 8080:8080 -e SPRING_PROFILES_ACTIVE=local articles-demo:local
+```
+
+### Run the tests in Docker
+
+Either command runs all tests on JDK 21. You don't need a local JDK.
+
+```bash
+# Option 1: Compose. Runs every time; reuses a Maven cache volume;
+# coverage report at target/docker-reports/jacoco/index.html
+docker compose run --rm tests
+
+# Option 2: build the test stage. Fails the build if any test fails;
+# cached (skipped) when sources are unchanged
+docker build --target test .
+```
+
+---
+
 ## Configuration
 
 All settings can be overridden with environment variables. Defaults are in `src/main/resources/application.yml`.
@@ -125,7 +178,7 @@ All settings can be overridden with environment variables. Defaults are in `src/
 | `UPSTREAM_ARTICLES_PATH` | `/api/articles` | Articles API path |
 | `MANAGEMENT_ENDPOINTS` | `health,info` | Exposed actuator endpoints |
 
-Profiles: `local` (debug logging, including per-call upstream latency) and `test` (fast timeouts, used by tests).
+Profiles: `local` (debug logging, including per-call upstream latency) and `test` (fast timeouts, used by tests). The Docker Compose setup uses `local` by default (`SPRING_PROFILES_ACTIVE`).
 
 ---
 
@@ -142,6 +195,5 @@ Profiles: `local` (debug logging, including per-call upstream latency) and `test
 - The upstream currently ignores `per_page` (always 10 per page), so an author with N pages costs 1 + N calls. Pages 2..N are fetched in parallel. `per_page` is still sent, in case the API starts honoring it.
 - The concurrency limit is per instance; with several pods the total load on the upstream is at most pods × `UPSTREAM_MAX_CONCURRENCY`.
 - Authors with more than `UPSTREAM_MAX_PAGES` pages are rejected (`502`) rather than truncated.
-- Docker setup is not done yet (Phase 2).
 - No authentication on the endpoint.
 - Usernames containing `/` are not supported in the request path.

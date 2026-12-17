@@ -8,9 +8,9 @@
 
 ## Resume Here
 
-- **Current phase:** Phase 2 — Docker (in progress)
-- **Next task:** `P2-03` Tests in Docker
-- **State of tree:** Phase 1 done; Dockerfile + docker-compose.yml work (`HOST_PORT=18080 docker compose up --build`).
+- **Current phase:** Phase 2 ✅ complete → Phase 3 (hardening) next
+- **Next task:** `P3-01` Caching (Phase 3, not yet planned in detail)
+- **State of tree:** Phases 1–2 complete on branch `phase-1-implementation`; 108 tests green locally (JDK 25) and in Docker (JDK 21).
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -43,8 +43,8 @@
 |----|------|--------|
 | P2-01 | Dockerfile | ✅ Done | Multi-stage, layered jar, non-root, healthcheck; image verified live |
 | P2-02 | docker-compose | ✅ Done | HOST_PORT configurable; all settings as env vars |
-| P2-03 | Tests in Docker | ⬜ Todo |
-| P2-04 | README Docker section | ⬜ Todo |
+| P2-03 | Tests in Docker | ✅ Done | `docker compose run --rm tests` and `docker build --target test .`; 108 tests on JDK 21 |
+| P2-04 | README Docker section | ✅ Done | Run/test/config-override instructions |
 
 ## Phase 3 — Hardening (not started)
 
@@ -82,3 +82,4 @@ Record anything that differs from Design.md or ImplementationPlan.md here.
 | 2026-12-17 | Design.md drafted and clarified; ImplementationPlan.md and Progress.md created; README updated with local test instructions. Next: P1-01. |
 | 2026-12-17 | Phase 1 implemented (P1-01..P1-13) on branch `phase-1-implementation`. 89 tests, 91% line coverage. Verified live against jsonmock: `coloneltcb` (2 pages) matches an independent calculation. Note: on this machine a Docker container also listens on 127.0.0.1:8080; use `SERVER_PORT` or `[::1]`. Next: Phase 2 (P2-01). |
 | 2026-12-17 | Review follow-ups: P1-14 adaptive concurrency (min/max, 429 halving, Retry-After, exponential backoff + jitter) and P1-15 `per_page` sent. 108 tests green. **Incident:** stopping the app by port lookup hit Docker Desktop's backend (Docker also listens on 127.0.0.1:8080 and :8081), which stopped Docker. Always stop the app by its logged PID. |
+| 2026-12-17 | Phase 2 done: Dockerfile (build/test/runtime stages, layered jar, non-root, healthcheck), docker-compose (`app` + on-demand `tests`), README Docker section. Verified: container healthy, live `coloneltcb` result matches, graceful shutdown on SIGTERM, 108 tests pass in Docker. Next: Phase 3. |
