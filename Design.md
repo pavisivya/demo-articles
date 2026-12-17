@@ -105,7 +105,8 @@ Error bodies use RFC 7807 `ProblemDetail`; success bodies are the plain array.
   uri -> uri.path(props.articlesPath())
             .queryParam("author", "{author}")
             .queryParam("page", "{page}")
-            .build(author, page)
+            .queryParam("per_page", "{perPage}")
+            .build(author, page, perPage)
   ```
 - With template variables, Spring's `DefaultUriBuilderFactory` (`TEMPLATE_AND_VALUES` mode) encodes reserved characters: space → `%20`, `+` → `%2B`, `&` → `%26`, `=` → `%3D`, `#` → `%23`, `%` → `%25`, and non-ASCII as UTF-8 percent-encoding. So a username can never add parameters (e.g. `x&page=99`).
 - Passing values directly to `queryParam(name, value)` (not as template variables) is **forbidden**, because `+` is left unencoded.
@@ -131,7 +132,7 @@ t2 ──────── assemble in page order → [about, titles(page1), ti
 1. **Parallel kickoff** — user lookup and article page 1 run concurrently.
 2. **Fan-out remaining pages**: once `total_pages` is known, pages `2..N` are fetched in parallel, capped by an **adaptive concurrency limit** (see 5.1), so the upstream isn't overloaded.
 3. **Deterministic ordering** — results are collected per page index and stitched in order regardless of completion order.
-4. ~~**Optional page size**~~: dropped. The live API ignores `per_page` and always returns 10 records per page (verified during P1-03).
+4. **Page size**: `per_page` (`upstream.per-page`, default 10) is always sent on articles requests. The live API ignores it today (always 10 per page, verified in P1-03), but it's sent in case the API starts honoring it. Page count always comes from the response's `total_pages`, so results stay correct for any page size.
 5. **Cache (design only, implemented later)**: a per-author result cache (TTL) behind a `HistoryCache` interface, so it can be added without changing the service. Only successful results are cached; 404s and errors are not.
 6. **Fail-fast**: if any call fails after retries, cancel outstanding calls and fail the whole request. No partial results.
 

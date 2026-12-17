@@ -119,6 +119,7 @@ All settings can be overridden with environment variables. Defaults are in `src/
 | `UPSTREAM_RETRY_MAX_ATTEMPTS` | `3` | Attempts per upstream call |
 | `UPSTREAM_RETRY_BACKOFF` | `200ms` | First retry delay; doubles each retry, with jitter |
 | `UPSTREAM_RETRY_MAX_BACKOFF` | `2s` | Maximum retry delay, including any `Retry-After` value |
+| `UPSTREAM_PER_PAGE` | `10` | `per_page` sent on articles requests (ignored by the API today) |
 | `UPSTREAM_MAX_PAGES` | `100` | Safety cap; authors with more pages get a `502` instead of a truncated list |
 | `UPSTREAM_ARTICLE_USERS_PATH` | `/api/article_users` | Users API path |
 | `UPSTREAM_ARTICLES_PATH` | `/api/articles` | Articles API path |
@@ -138,7 +139,8 @@ Profiles: `local` (debug logging, including per-call upstream latency) and `test
 - Fail-fast: if any upstream page fails after retries, the whole request fails.
 - Data may change between page requests (no snapshot consistency).
 - Caching is designed but not implemented yet (Phase 3).
-- The upstream ignores `per_page` (always 10 per page), so an author with N pages always costs 1 + N calls. Pages 2..N are fetched in parallel.
+- The upstream currently ignores `per_page` (always 10 per page), so an author with N pages costs 1 + N calls. Pages 2..N are fetched in parallel. `per_page` is still sent, in case the API starts honoring it.
+- The concurrency limit is per instance; with several pods the total load on the upstream is at most pods × `UPSTREAM_MAX_CONCURRENCY`.
 - Authors with more than `UPSTREAM_MAX_PAGES` pages are rejected (`502`) rather than truncated.
 - Docker setup is not done yet (Phase 2).
 - No authentication on the endpoint.

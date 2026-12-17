@@ -8,9 +8,9 @@
 
 ## Resume Here
 
-- **Current phase:** Phase 1: follow-up tasks P1-14, P1-15 added after review
-- **Next task:** `P1-15` Send `per_page`
-- **State of tree:** P1-01..14 done; 107 tests green.
+- **Current phase:** Phase 1 ✅ complete (incl. P1-14, P1-15) → Phase 2 (Docker) next
+- **Next task:** `P2-01` Dockerfile (Phase 2)
+- **State of tree:** Phase 1 incl. follow-ups complete; 108 tests green; ./mvnw clean verify passes.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -33,9 +33,9 @@
 | P1-12 | Code quality gate | ✅ Done | (see git log) | JaCoCo 0.8.16, 80% line gate (actual 91.1%); Mockito as agent |
 | P1-13 | README & Phase 1 wrap-up | ✅ Done | (see git log) | README verified against live run |
 | P1-14 | Adaptive concurrency & 429 handling | ✅ Done | (see git log) | AIMD limiter min/max; Retry-After + exp. backoff w/ jitter (per-page config field added here, used in P1-15) |
-| P1-15 | Send `per_page` | ⬜ Todo | | |
+| P1-15 | Send `per_page` | ✅ Done | (see git log) | Template variable; tests assert per_page on the wire |
 
-**Phase 1 progress:** 14 / 15
+**Phase 1 progress:** 15 / 15
 
 ## Phase 2 — Docker (not started)
 
@@ -81,3 +81,4 @@ Record anything that differs from Design.md or ImplementationPlan.md here.
 |------|---------|
 | 2026-12-17 | Design.md drafted and clarified; ImplementationPlan.md and Progress.md created; README updated with local test instructions. Next: P1-01. |
 | 2026-12-17 | Phase 1 implemented (P1-01..P1-13) on branch `phase-1-implementation`. 89 tests, 91% line coverage. Verified live against jsonmock: `coloneltcb` (2 pages) matches an independent calculation. Note: on this machine a Docker container also listens on 127.0.0.1:8080; use `SERVER_PORT` or `[::1]`. Next: Phase 2 (P2-01). |
+| 2026-12-17 | Review follow-ups: P1-14 adaptive concurrency (min/max, 429 halving, Retry-After, exponential backoff + jitter) and P1-15 `per_page` sent. 108 tests green. **Incident:** stopping the app by port lookup hit Docker Desktop's backend (Docker also listens on 127.0.0.1:8080 and :8081), which stopped Docker. Always stop the app by its logged PID. |

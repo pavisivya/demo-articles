@@ -69,7 +69,7 @@ class AuthorHistoryIntegrationTest {
     private void stubEpaga() {
         stubFile("/api/article_users?username=epaga", "users-epaga.json");
         for (int p = 1; p <= 3; p++) {
-            stubFile("/api/articles?author=epaga&page=" + p, "articles-epaga-p" + p + ".json");
+            stubFile("/api/articles?author=epaga&page=" + p + "&per_page=10", "articles-epaga-p" + p + ".json");
         }
     }
 
@@ -99,7 +99,7 @@ class AuthorHistoryIntegrationTest {
     @Test
     void unknownAuthorIs404() throws Exception {
         stubFile("/api/article_users?username=ghost", "users-empty.json");
-        stubFile("/api/articles?author=ghost&page=1", "articles-empty.json");
+        stubFile("/api/articles?author=ghost&page=1&per_page=10", "articles-empty.json");
 
         HttpResponse<String> response = call("/api/v1/authors/ghost/history");
 
@@ -113,20 +113,20 @@ class AuthorHistoryIntegrationTest {
     @Test
     void persistentUpstreamErrorIs502AfterRetries() throws Exception {
         stubFile("/api/article_users?username=epaga", "users-epaga.json");
-        wm.stubFor(get(urlEqualTo("/api/articles?author=epaga&page=1")).willReturn(aResponse().withStatus(500)));
+        wm.stubFor(get(urlEqualTo("/api/articles?author=epaga&page=1&per_page=10")).willReturn(aResponse().withStatus(500)));
 
         HttpResponse<String> response = call("/api/v1/authors/epaga/history");
 
         assertThat(response.statusCode()).isEqualTo(502);
         assertThat(response.body()).doesNotContain(wm.baseUrl());
         // application-test.yml: max-attempts = 3
-        wm.verify(3, getRequestedFor(urlEqualTo("/api/articles?author=epaga&page=1")));
+        wm.verify(3, getRequestedFor(urlEqualTo("/api/articles?author=epaga&page=1&per_page=10")));
     }
 
     @Test
     void encodedUsernameIsPassedUpstreamEncodedOnce() throws Exception {
         stubFile("/api/article_users?username=john%20doe%2Bjr", "users-empty.json");
-        wm.stubFor(get(urlEqualTo("/api/articles?author=john%20doe%2Bjr&page=1")).willReturn(aResponse()
+        wm.stubFor(get(urlEqualTo("/api/articles?author=john%20doe%2Bjr&page=1&per_page=10")).willReturn(aResponse()
                 .withHeader("Content-Type", "application/json")
                 .withBody("{\"page\":1,\"per_page\":10,\"total\":1,\"total_pages\":1,"
                         + "\"data\":[{\"title\":\"Hello\"}]}")));
