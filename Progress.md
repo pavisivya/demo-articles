@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1 — Implementation & unit tests (local)
-- **Next task:** `P1-08` AuthorHistoryService
-- **State of tree:** P1-01..07 done; 50 tests green.
+- **Next task:** `P1-09` REST controller & error handling
+- **State of tree:** P1-01..08 done; 63 tests green.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -26,14 +26,14 @@
 | P1-05 | ArticleUsersClient | ✅ Done | (see git log) | Encoding test verified by mutation (raw queryParam fails on a+b) |
 | P1-06 | ArticlesClient | ✅ Done | (see git log) | Asserts no parameter injection via author |
 | P1-07 | HistoryAssembler | ✅ Done | (see git log) |  |
-| P1-08 | AuthorHistoryService | ⬜ Todo | | |
+| P1-08 | AuthorHistoryService | ✅ Done | (see git log) | FailFastScope stands in for preview StructuredTaskScope |
 | P1-09 | REST controller & error handling | ⬜ Todo | | |
 | P1-10 | End-to-end integration test | ⬜ Todo | | |
 | P1-11 | Observability basics | ⬜ Todo | | |
 | P1-12 | Code quality gate | ⬜ Todo | | |
 | P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
 
-**Phase 1 progress:** 7 / 13
+**Phase 1 progress:** 8 / 13
 
 ## Phase 2 — Docker (not started)
 
@@ -66,6 +66,8 @@ Record anything that differs from Design.md or ImplementationPlan.md here.
 | 2026-12-17 | — | Design decisions finalized (Design.md §12) | User review |
 | 2026-12-17 | — | URL encoding: outbound URLs built only from URI template variables; exact-wire-format tests added to P1-05/06; inbound path handling test added to P1-09 (Design §4.1) | Avoid double-encoding, `+`/`&` handling and parameter injection |
 | 2026-12-17 | P1-03 | Live API check: upstream ignores `per_page` (always 10); username/author filters are exact match; out-of-range page returns empty `data`. Design §5 item 4 (larger page size) dropped. | Verified with curl against jsonmock |
+| 2026-12-17 | P1-08 | `total_pages > max-pages` fails the request (502) instead of truncating the history | Truncation would silently return incomplete data |
+| 2026-12-17 | P1-08 | Custom `FailFastScope` (CompletableFuture + cancel(true)) used for fail-fast | `StructuredTaskScope` is still preview in Java 21 |
 
 ---
 
