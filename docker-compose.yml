@@ -1,0 +1,52 @@
+# Local Docker setup.
+#   docker compose up --build             # run the service (http://localhost:${HOST_PORT:-8080})
+#   docker compose run --rm tests         # run all tests in a container
+#
+# Every application setting is an environment variable (see README "Configuration");
+# override here, in a .env file, or on the command line, e.g. UPSTREAM_MAX_CONCURRENCY=10 docker compose up.
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    image: articles-demo:local
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      UPSTREAM_BASE_URL: ${UPSTREAM_BASE_URL:-https://jsonmock.hackerrank.com}
+      UPSTREAM_PER_PAGE: ${UPSTREAM_PER_PAGE:-10}
+      UPSTREAM_MIN_CONCURRENCY: ${UPSTREAM_MIN_CONCURRENCY:-1}
+      UPSTREAM_MAX_CONCURRENCY: ${UPSTREAM_MAX_CONCURRENCY:-5}
+      UPSTREAM_CONCURRENCY_RECOVERY_SUCCESSES: ${UPSTREAM_CONCURRENCY_RECOVERY_SUCCESSES:-10}
+      UPSTREAM_CONNECT_TIMEOUT: ${UPSTREAM_CONNECT_TIMEOUT:-2s}
+      UPSTREAM_READ_TIMEOUT: ${UPSTREAM_READ_TIMEOUT:-5s}
+      UPSTREAM_OVERALL_TIMEOUT: ${UPSTREAM_OVERALL_TIMEOUT:-15s}
+      UPSTREAM_RETRY_MAX_ATTEMPTS: ${UPSTREAM_RETRY_MAX_ATTEMPTS:-3}
+      UPSTREAM_RETRY_BACKOFF: ${UPSTREAM_RETRY_BACKOFF:-200ms}
+      UPSTREAM_RETRY_MAX_BACKOFF: ${UPSTREAM_RETRY_MAX_BACKOFF:-2s}
+      UPSTREAM_MAX_PAGES: ${UPSTREAM_MAX_PAGES:-100}
+      JAVA_OPTS: ${JAVA_OPTS:-}
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    stop_grace_period: 30s
+
+  # Runs ./mvnw verify (all tests + coverage gate) inside a JDK 21 container.
+  # Only started on demand: docker compose run --rm tests
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: build
+    image: articles-demo:build
+    working_dir: /workspace
+    command: ["./mvnw", "-B", "verify"]
+    volumes:
+      - m2-cache:/root/.m2
+      - ./target/docker-reports:/workspace/target/site
+
+volumes:
+  m2-cache:
