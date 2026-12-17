@@ -8,9 +8,9 @@
 
 ## Resume Here
 
-- **Current phase:** Phase 1 ✅ complete (incl. P1-14, P1-15) → Phase 2 (Docker) next
-- **Next task:** `P2-01` Dockerfile (Phase 2)
-- **State of tree:** Phase 1 incl. follow-ups complete; 108 tests green; ./mvnw clean verify passes.
+- **Current phase:** Phase 2 — Docker (in progress)
+- **Next task:** `P2-03` Tests in Docker
+- **State of tree:** Phase 1 done; Dockerfile + docker-compose.yml work (`HOST_PORT=18080 docker compose up --build`).
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -37,12 +37,12 @@
 
 **Phase 1 progress:** 15 / 15
 
-## Phase 2 — Docker (not started)
+## Phase 2 — Docker
 
 | ID | Task | Status |
 |----|------|--------|
-| P2-01 | Dockerfile | ⬜ Todo |
-| P2-02 | docker-compose | ⬜ Todo |
+| P2-01 | Dockerfile | ✅ Done | Multi-stage, layered jar, non-root, healthcheck; image verified live |
+| P2-02 | docker-compose | ✅ Done | HOST_PORT configurable; all settings as env vars |
 | P2-03 | Tests in Docker | ⬜ Todo |
 | P2-04 | README Docker section | ⬜ Todo |
 
