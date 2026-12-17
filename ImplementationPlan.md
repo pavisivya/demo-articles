@@ -27,7 +27,7 @@
 
 | Phase | Goal | Scope |
 |-------|------|-------|
-| **Phase 1** | Working service + unit tests, run locally with Maven | P1-01 … P1-13 |
+| **Phase 1** | Working service + unit tests, run locally with Maven | P1-01 … P1-15 |
 | Phase 2 | Local Docker setup | Dockerfile, docker-compose, tests in Docker |
 | Phase 3 | Hardening / cloud direction | Caching, metrics, live smoke test, Helm-ready touches |
 
@@ -142,6 +142,24 @@ Package root: `com.articlesdemo` · groupId `com.articlesdemo` · artifactId `ar
 - **Work:** Verify README commands work exactly as written; fill in config table, AI tools used, known limitations; mark Phase 1 complete in Progress.md.
 - **Done when:** A fresh clone following README can run tests and the app locally.
 
+### P1-14 Adaptive concurrency & 429 handling
+- **Depends on:** P1-04
+- **Work:**
+  - Replace the fixed semaphore with `client/AdaptiveConcurrencyLimiter`, bounded by two settings:
+    - `upstream.concurrency.min` (`UPSTREAM_MIN_CONCURRENCY`, default 1): the lower limit,
+    - `upstream.concurrency.max` (`UPSTREAM_MAX_CONCURRENCY`, default 5): the upper limit and starting value.
+  - On **429**: halve the limit (not below min). Only one decrease per "epoch", so a burst of 429s from calls already in flight halves it once, not repeatedly.
+  - On **success**: after `upstream.concurrency.recovery-successes` (default 10) consecutive successes, raise the limit by 1 (not above max).
+  - Retry wait: honor **`Retry-After`** (seconds or HTTP date) on 429/503, capped at `upstream.retry.max-backoff`; otherwise **exponential backoff with jitter** from `retry.backoff` up to `retry.max-backoff`.
+  - Validation: `1 ≤ min ≤ max`.
+  - Log limit changes at INFO.
+- **Done when:** Limiter unit tests (halve, floor, one decrease per epoch, recovery, ceiling, blocking/unblocking, interrupt) and executor tests (429 lowers the limit, `Retry-After` honored and capped, backoff bounds) pass.
+
+### P1-15 Send `per_page`
+- **Depends on:** P1-06
+- **Work:** `upstream.per-page` (`UPSTREAM_PER_PAGE`, default 10) is always sent on articles requests as a URI template variable (`author`, `page`, `per_page`). The upstream ignores it today; it's sent in case the API starts honoring it. Page count still comes from `total_pages` in the response, so results stay correct for any page size.
+- **Done when:** Wire-format tests assert `per_page` is present; existing stubs updated; config binding test covers it.
+
 ### Dependency graph
 
 ```
@@ -149,6 +167,7 @@ P1-01 ─┬─ P1-02 ── P1-04 ─┬─ P1-05 ─┐
        │                  └─ P1-06 ─┤
        └─ P1-03 ──────────── P1-07 ─┴─ P1-08 ── P1-09 ─┬─ P1-10 ── P1-12 ── P1-13
                                                        └─ P1-11
+P1-04 ── P1-14        P1-06 ── P1-15
 ```
 
 ---

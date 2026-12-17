@@ -8,8 +8,8 @@
 
 ## Resume Here
 
-- **Current phase:** Phase 1 ✅ complete → Phase 2 (Docker) next
-- **Next task:** `P2-01` Dockerfile (Phase 2)
+- **Current phase:** Phase 1: follow-up tasks P1-14, P1-15 added after review
+- **Next task:** `P1-14` Adaptive concurrency & 429 handling
 - **State of tree:** Phase 1 complete on branch phase-1-implementation; 89 tests green; ./mvnw clean verify passes.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
@@ -32,8 +32,10 @@
 | P1-11 | Observability basics | ✅ Done | (see git log) | Request ID propagated into fan-out threads via MDC copy |
 | P1-12 | Code quality gate | ✅ Done | (see git log) | JaCoCo 0.8.16, 80% line gate (actual 91.1%); Mockito as agent |
 | P1-13 | README & Phase 1 wrap-up | ✅ Done | (see git log) | README verified against live run |
+| P1-14 | Adaptive concurrency & 429 handling | ⬜ Todo | | |
+| P1-15 | Send `per_page` | ⬜ Todo | | |
 
-**Phase 1 progress:** 13 / 13
+**Phase 1 progress:** 13 / 15
 
 ## Phase 2 — Docker (not started)
 
@@ -68,6 +70,8 @@ Record anything that differs from Design.md or ImplementationPlan.md here.
 | 2026-12-17 | P1-03 | Live API check: upstream ignores `per_page` (always 10); username/author filters are exact match; out-of-range page returns empty `data`. Design §5 item 4 (larger page size) dropped. | Verified with curl against jsonmock |
 | 2026-12-17 | P1-08 | `total_pages > max-pages` fails the request (502) instead of truncating the history | Truncation would silently return incomplete data |
 | 2026-12-17 | P1-08 | Custom `FailFastScope` (CompletableFuture + cancel(true)) used for fail-fast | `StructuredTaskScope` is still preview in Java 21 |
+| 2026-12-17 | P1-14 | Concurrency adapts between min/max bounds on 429 (user review) | Back off when throttled, recover automatically |
+| 2026-12-17 | P1-15 | `per_page` sent even though upstream ignores it (reverses the P1-03 drop) | Ready if the API starts honoring it |
 
 ---
 
