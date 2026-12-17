@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1 — Implementation & unit tests (local)
-- **Next task:** `P1-01` Project scaffold
-- **State of tree:** Docs only (Design.md, ImplementationPlan.md, Progress.md, README.md). No code yet.
+- **Next task:** `P1-02` Configuration properties & profiles
+- **State of tree:** Scaffold builds; context-load test green.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -19,7 +19,7 @@
 
 | ID | Task | Status | Commit | Notes |
 |----|------|--------|--------|-------|
-| P1-01 | Project scaffold | ⬜ Todo | | |
+| P1-01 | Project scaffold | ✅ Done | (see git log) | Spring Boot 3.5.16, wrapper Maven 3.9.11 (script-only) |
 | P1-02 | Configuration properties & profiles | ⬜ Todo | | |
 | P1-03 | Upstream DTOs | ⬜ Todo | | |
 | P1-04 | HTTP client & execution infrastructure | ⬜ Todo | | |
@@ -33,7 +33,7 @@
 | P1-12 | Code quality gate | ⬜ Todo | | |
 | P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
 
-**Phase 1 progress:** 0 / 13
+**Phase 1 progress:** 1 / 13
 
 ## Phase 2 — Docker (not started)
 
