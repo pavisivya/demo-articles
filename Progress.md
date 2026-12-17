@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1 — Implementation & unit tests (local)
-- **Next task:** `P1-12` Code quality gate
-- **State of tree:** P1-01..11 done; 89 tests green.
+- **Next task:** `P1-13` README & Phase 1 wrap-up
+- **State of tree:** P1-01..12 done; 89 tests green; ./mvnw clean verify passes.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -30,10 +30,10 @@
 | P1-09 | REST controller & error handling | ✅ Done | (see git log) | Upstream error details logged, not returned |
 | P1-10 | End-to-end integration test | ✅ Done | (see git log) | Fixtures in src/test/resources/wiremock/__files |
 | P1-11 | Observability basics | ✅ Done | (see git log) | Request ID propagated into fan-out threads via MDC copy |
-| P1-12 | Code quality gate | ⬜ Todo | | |
+| P1-12 | Code quality gate | ✅ Done | (see git log) | JaCoCo 0.8.16, 80% line gate (actual 91.1%); Mockito as agent |
 | P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
 
-**Phase 1 progress:** 11 / 13
+**Phase 1 progress:** 12 / 13
 
 ## Phase 2 — Docker (not started)
 
