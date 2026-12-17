@@ -41,4 +41,6 @@ Final deployment will be in cloud container environment using helm chart, out of
 Test Cases
 Cover all negative cases, null field tests, request validations, security considerations, no assumptions. Also, API should not leak any information to consdier global handler as well handling specific cases.
 
+Security
+Implement basic api key based security for now, which can be exposed as env variables. Later it will be changed.
 

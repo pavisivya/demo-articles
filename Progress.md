@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1 — Implementation & unit tests (local)
-- **Next task:** `P1-06` ArticlesClient
-- **State of tree:** P1-01..05 done.
+- **Next task:** `P1-07` HistoryAssembler
+- **State of tree:** P1-01..06 done; 38 tests green.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -24,7 +24,7 @@
 | P1-03 | Upstream DTOs | ✅ Done | (see git log) | Field names verified against live API |
 | P1-04 | HTTP client & execution infrastructure | ✅ Done | (see git log) | Retries IO/timeout/5xx/429; permit held only in-flight |
 | P1-05 | ArticleUsersClient | ✅ Done | (see git log) | Encoding test verified by mutation (raw queryParam fails on a+b) |
-| P1-06 | ArticlesClient | ⬜ Todo | | |
+| P1-06 | ArticlesClient | ✅ Done | (see git log) | Asserts no parameter injection via author |
 | P1-07 | HistoryAssembler | ⬜ Todo | | |
 | P1-08 | AuthorHistoryService | ⬜ Todo | | |
 | P1-09 | REST controller & error handling | ⬜ Todo | | |
@@ -33,7 +33,7 @@
 | P1-12 | Code quality gate | ⬜ Todo | | |
 | P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
 
-**Phase 1 progress:** 5 / 13
+**Phase 1 progress:** 6 / 13
 
 ## Phase 2 — Docker (not started)
 
