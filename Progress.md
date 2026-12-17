@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1 — Implementation & unit tests (local)
-- **Next task:** `P1-03` Upstream DTOs
-- **State of tree:** P1-01..02 done; 5 tests green.
+- **Next task:** `P1-04` HTTP client & execution infrastructure
+- **State of tree:** P1-01..03 done; 9 tests green.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -21,7 +21,7 @@
 |----|------|--------|--------|-------|
 | P1-01 | Project scaffold | ✅ Done | (see git log) | Spring Boot 3.5.16, wrapper Maven 3.9.11 (script-only) |
 | P1-02 | Configuration properties & profiles | ✅ Done | (see git log) | Virtual threads on; cache block present but unused |
-| P1-03 | Upstream DTOs | ⬜ Todo | | |
+| P1-03 | Upstream DTOs | ✅ Done | (see git log) | Field names verified against live API |
 | P1-04 | HTTP client & execution infrastructure | ⬜ Todo | | |
 | P1-05 | ArticleUsersClient | ⬜ Todo | | |
 | P1-06 | ArticlesClient | ⬜ Todo | | |
@@ -33,7 +33,7 @@
 | P1-12 | Code quality gate | ⬜ Todo | | |
 | P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
 
-**Phase 1 progress:** 2 / 13
+**Phase 1 progress:** 3 / 13
 
 ## Phase 2 — Docker (not started)
 
@@ -65,6 +65,7 @@ Record anything that differs from Design.md or ImplementationPlan.md here.
 |------|------|----------------------|--------|
 | 2026-12-17 | — | Design decisions finalized (Design.md §12) | User review |
 | 2026-12-17 | — | URL encoding: outbound URLs built only from URI template variables; exact-wire-format tests added to P1-05/06; inbound path handling test added to P1-09 (Design §4.1) | Avoid double-encoding, `+`/`&` handling and parameter injection |
+| 2026-12-17 | P1-03 | Live API check: upstream ignores `per_page` (always 10); username/author filters are exact match; out-of-range page returns empty `data`. Design §5 item 4 (larger page size) dropped. | Verified with curl against jsonmock |
 
 ---
 

@@ -131,7 +131,7 @@ t2 ──────── assemble in page order → [about, titles(page1), ti
 1. **Parallel kickoff** — user lookup and article page 1 run concurrently.
 2. **Fan-out remaining pages** — once `total_pages` is known, pages `2..N` are fetched in parallel, capped by a configurable semaphore (`upstream.max-concurrency`), to avoid hammering the upstream.
 3. **Deterministic ordering** — results are collected per page index and stitched in order regardless of completion order.
-4. **Optional page size** — if the upstream honors a `per_page` param, a larger page size reduces N. To be verified; configurable and off by default.
+4. ~~**Optional page size**~~: dropped. The live API ignores `per_page` and always returns 10 records per page (verified during P1-03).
 5. **Cache (design only, implemented later)**: a per-author result cache (TTL) behind a `HistoryCache` interface, so it can be added without changing the service. Only successful results are cached; 404s and errors are not.
 6. **Fail-fast**: if any call fails after retries, cancel outstanding calls and fail the whole request. No partial results.
 
