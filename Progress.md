@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1 — Implementation & unit tests (local)
-- **Next task:** `P1-10` End-to-end integration test
-- **State of tree:** P1-01..09 done; 72 tests green.
+- **Next task:** `P1-11` Observability basics
+- **State of tree:** P1-01..10 done; 77 tests green.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -28,12 +28,12 @@
 | P1-07 | HistoryAssembler | ✅ Done | (see git log) |  |
 | P1-08 | AuthorHistoryService | ✅ Done | (see git log) | FailFastScope stands in for preview StructuredTaskScope |
 | P1-09 | REST controller & error handling | ✅ Done | (see git log) | Upstream error details logged, not returned |
-| P1-10 | End-to-end integration test | ⬜ Todo | | |
+| P1-10 | End-to-end integration test | ✅ Done | (see git log) | Fixtures in src/test/resources/wiremock/__files |
 | P1-11 | Observability basics | ⬜ Todo | | |
 | P1-12 | Code quality gate | ⬜ Todo | | |
 | P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
 
-**Phase 1 progress:** 9 / 13
+**Phase 1 progress:** 10 / 13
 
 ## Phase 2 — Docker (not started)
 
