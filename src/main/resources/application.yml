@@ -1,0 +1,44 @@
+# Base configuration (template). Every value can be overridden with an environment variable,
+# e.g. supplied later from a Helm values.yaml -> ConfigMap.
+spring:
+  application:
+    name: articles-demo
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+upstream:
+  base-url: ${UPSTREAM_BASE_URL:https://jsonmock.hackerrank.com}
+  article-users-path: ${UPSTREAM_ARTICLE_USERS_PATH:/api/article_users}
+  articles-path: ${UPSTREAM_ARTICLES_PATH:/api/articles}
+  max-concurrency: ${UPSTREAM_MAX_CONCURRENCY:5}
+  connect-timeout: ${UPSTREAM_CONNECT_TIMEOUT:2s}
+  read-timeout: ${UPSTREAM_READ_TIMEOUT:5s}
+  overall-timeout: ${UPSTREAM_OVERALL_TIMEOUT:15s}
+  retry:
+    max-attempts: ${UPSTREAM_RETRY_MAX_ATTEMPTS:3}
+    backoff: ${UPSTREAM_RETRY_BACKOFF:200ms}
+  max-pages: ${UPSTREAM_MAX_PAGES:100}
+
+# Designed, implemented in Phase 3 (not read by the application yet).
+cache:
+  enabled: ${CACHE_ENABLED:false}
+  ttl: ${CACHE_TTL:5m}
+  max-size: ${CACHE_MAX_SIZE:1000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS:health,info}
+  endpoint:
+    health:
+      probes:
+        enabled: true

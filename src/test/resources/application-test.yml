@@ -1,0 +1,9 @@
+# Test profile: fast timeouts, no retry backoff. Tests that need WireMock override base-url.
+upstream:
+  base-url: http://localhost:0
+  connect-timeout: 500ms
+  read-timeout: 1s
+  overall-timeout: 3s
+  retry:
+    max-attempts: 3
+    backoff: 10ms
