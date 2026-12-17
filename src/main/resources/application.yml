@@ -33,6 +33,10 @@ cache:
   ttl: ${CACHE_TTL:5m}
   max-size: ${CACHE_MAX_SIZE:1000}
 
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{requestId:-}]"
+
 management:
   endpoints:
     web:

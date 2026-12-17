@@ -5,6 +5,7 @@ import com.articlesdemo.client.UpstreamTimeoutException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -12,6 +13,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
+import org.slf4j.MDC;
 
 /**
  * Runs subtasks on an executor with fail-fast semantics and a shared deadline.
@@ -36,12 +38,18 @@ final class FailFastScope implements AutoCloseable {
 
     <T> CompletableFuture<T> fork(Supplier<T> task) {
         CompletableFuture<T> result = new CompletableFuture<>();
+        Map<String, String> mdc = MDC.getCopyOfContextMap(); // keep the request ID in subtask logs
         handles.add(executor.submit(() -> {
+            if (mdc != null) {
+                MDC.setContextMap(mdc);
+            }
             try {
                 result.complete(task.get());
             } catch (Throwable t) {
                 result.completeExceptionally(t);
                 firstFailure.completeExceptionally(t);
+            } finally {
+                MDC.clear();
             }
         }));
         return result;
