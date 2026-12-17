@@ -46,9 +46,9 @@ class AuthorHistoryServiceTest {
     }
 
     private AuthorHistoryService service(Duration overallTimeout, int maxPages) {
-        UpstreamProperties props = new UpstreamProperties("http://unused", "/u", "/a", 5,
-                Duration.ofSeconds(1), Duration.ofSeconds(1), overallTimeout,
-                new UpstreamProperties.Retry(1, Duration.ZERO), maxPages);
+        UpstreamProperties props = new UpstreamProperties("http://unused", "/u", "/a", 10,
+                new UpstreamProperties.Concurrency(1, 5, 10), Duration.ofSeconds(1), Duration.ofSeconds(1),
+                overallTimeout, new UpstreamProperties.Retry(1, Duration.ZERO, Duration.ZERO), maxPages);
         return new AuthorHistoryService(usersClient, articlesClient, new HistoryAssembler(), executor, props);
     }
 

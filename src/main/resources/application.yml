@@ -18,13 +18,21 @@ upstream:
   base-url: ${UPSTREAM_BASE_URL:https://jsonmock.hackerrank.com}
   article-users-path: ${UPSTREAM_ARTICLE_USERS_PATH:/api/article_users}
   articles-path: ${UPSTREAM_ARTICLES_PATH:/api/articles}
-  max-concurrency: ${UPSTREAM_MAX_CONCURRENCY:5}
+  # Sent on articles requests; the API ignores it today but may honor it later.
+  per-page: ${UPSTREAM_PER_PAGE:10}
+  # Adaptive limit on in-flight upstream calls (per instance): starts at max, halves on 429 down to min,
+  # grows by 1 after recovery-successes consecutive successes.
+  concurrency:
+    min: ${UPSTREAM_MIN_CONCURRENCY:1}
+    max: ${UPSTREAM_MAX_CONCURRENCY:5}
+    recovery-successes: ${UPSTREAM_CONCURRENCY_RECOVERY_SUCCESSES:10}
   connect-timeout: ${UPSTREAM_CONNECT_TIMEOUT:2s}
   read-timeout: ${UPSTREAM_READ_TIMEOUT:5s}
   overall-timeout: ${UPSTREAM_OVERALL_TIMEOUT:15s}
   retry:
     max-attempts: ${UPSTREAM_RETRY_MAX_ATTEMPTS:3}
     backoff: ${UPSTREAM_RETRY_BACKOFF:200ms}
+    max-backoff: ${UPSTREAM_RETRY_MAX_BACKOFF:2s}
   max-pages: ${UPSTREAM_MAX_PAGES:100}
 
 # Designed, implemented in Phase 3 (not read by the application yet).

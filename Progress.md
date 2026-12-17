@@ -9,8 +9,8 @@
 ## Resume Here
 
 - **Current phase:** Phase 1: follow-up tasks P1-14, P1-15 added after review
-- **Next task:** `P1-14` Adaptive concurrency & 429 handling
-- **State of tree:** Phase 1 complete on branch phase-1-implementation; 89 tests green; ./mvnw clean verify passes.
+- **Next task:** `P1-15` Send `per_page`
+- **State of tree:** P1-01..14 done; 107 tests green.
 - **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
 
 ---
@@ -32,10 +32,10 @@
 | P1-11 | Observability basics | ✅ Done | (see git log) | Request ID propagated into fan-out threads via MDC copy |
 | P1-12 | Code quality gate | ✅ Done | (see git log) | JaCoCo 0.8.16, 80% line gate (actual 91.1%); Mockito as agent |
 | P1-13 | README & Phase 1 wrap-up | ✅ Done | (see git log) | README verified against live run |
-| P1-14 | Adaptive concurrency & 429 handling | ⬜ Todo | | |
+| P1-14 | Adaptive concurrency & 429 handling | ✅ Done | (see git log) | AIMD limiter min/max; Retry-After + exp. backoff w/ jitter (per-page config field added here, used in P1-15) |
 | P1-15 | Send `per_page` | ⬜ Todo | | |
 
-**Phase 1 progress:** 13 / 15
+**Phase 1 progress:** 14 / 15
 
 ## Phase 2 — Docker (not started)
 

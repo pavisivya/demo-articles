@@ -129,13 +129,22 @@ t2 ──────── assemble in page order → [about, titles(page1), ti
 ```
 
 1. **Parallel kickoff** — user lookup and article page 1 run concurrently.
-2. **Fan-out remaining pages** — once `total_pages` is known, pages `2..N` are fetched in parallel, capped by a configurable semaphore (`upstream.max-concurrency`), to avoid hammering the upstream.
+2. **Fan-out remaining pages**: once `total_pages` is known, pages `2..N` are fetched in parallel, capped by an **adaptive concurrency limit** (see 5.1), so the upstream isn't overloaded.
 3. **Deterministic ordering** — results are collected per page index and stitched in order regardless of completion order.
 4. ~~**Optional page size**~~: dropped. The live API ignores `per_page` and always returns 10 records per page (verified during P1-03).
 5. **Cache (design only, implemented later)**: a per-author result cache (TTL) behind a `HistoryCache` interface, so it can be added without changing the service. Only successful results are cached; 404s and errors are not.
 6. **Fail-fast**: if any call fails after retries, cancel outstanding calls and fail the whole request. No partial results.
 
-Latency ≈ `RTT(page1) + ceil((N-1)/max-concurrency) × RTT` instead of `N × RTT`.
+Latency ≈ `RTT(page1) + ceil((N-1)/limit) × RTT` instead of `N × RTT`.
+
+### 5.1 Adaptive concurrency and 429 handling
+
+- One limiter per instance, shared by all incoming requests. It bounds in-flight upstream calls between `upstream.concurrency.min` and `upstream.concurrency.max` (defaults 1 and 5).
+- Starts at `max`. On **429** the limit is halved, but not below `min`. A burst of 429s from calls already in flight halves it only once (epoch check).
+- After `recovery-successes` (default 10) consecutive successes, the limit grows by 1, up to `max`.
+- Retries (429, 5xx, I/O, timeout) wait for **`Retry-After`** when present (429/503, seconds or HTTP date). Otherwise they use **exponential backoff with jitter** starting at `retry.backoff`. Both are capped at `retry.max-backoff`.
+- A permit is held only while a call is in flight, not during the retry wait.
+- In a multi-pod deployment, the total load on the upstream is at most `pods × max`.
 
 ---
 
@@ -171,13 +180,18 @@ upstream:
   base-url: ${UPSTREAM_BASE_URL:https://jsonmock.hackerrank.com}
   article-users-path: ${UPSTREAM_ARTICLE_USERS_PATH:/api/article_users}
   articles-path: ${UPSTREAM_ARTICLES_PATH:/api/articles}
-  max-concurrency: ${UPSTREAM_MAX_CONCURRENCY:5}
+  per-page: ${UPSTREAM_PER_PAGE:10}
+  concurrency:
+    min: ${UPSTREAM_MIN_CONCURRENCY:1}
+    max: ${UPSTREAM_MAX_CONCURRENCY:5}
+    recovery-successes: ${UPSTREAM_CONCURRENCY_RECOVERY_SUCCESSES:10}
   connect-timeout: ${UPSTREAM_CONNECT_TIMEOUT:2s}
   read-timeout: ${UPSTREAM_READ_TIMEOUT:5s}
   overall-timeout: ${UPSTREAM_OVERALL_TIMEOUT:15s}
   retry:
     max-attempts: ${UPSTREAM_RETRY_MAX_ATTEMPTS:3}
     backoff: ${UPSTREAM_RETRY_BACKOFF:200ms}
+    max-backoff: ${UPSTREAM_RETRY_MAX_BACKOFF:2s}
   max-pages: ${UPSTREAM_MAX_PAGES:100}   # safety guard against runaway pagination
 
 cache:                                   # designed now, implemented later
@@ -198,7 +212,7 @@ Profiles:
 | `test` | `application-test.yml` | Points `base-url` to WireMock |
 | (future) `cloud` | supplied by Helm | JSON logs, values from ConfigMap/Secrets |
 
-Config is bound to a validated `@ConfigurationProperties` record (`@Validated`, e.g. `max-concurrency >= 1`).
+Config is bound to a validated `@ConfigurationProperties` record (`@Validated`, e.g. `1 <= concurrency.min <= concurrency.max`, `backoff <= max-backoff`).
 
 ---
 

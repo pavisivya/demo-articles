@@ -58,7 +58,8 @@ Test reports are written to `target/surefire-reports/`.
 |------------|------|--------|
 | `HistoryAssemblerTest` | Unit | about / title / story_title rules, blank handling, ordering |
 | `AuthorHistoryServiceTest` | Unit (mocked clients) | parallel fan-out, page ordering, 404 rule, fail-fast cancellation, timeouts, max-pages |
-| `UpstreamHttpExecutorTest` | WireMock | retries (5xx / 429 / timeout), no retry on 4xx, concurrency limit |
+| `UpstreamHttpExecutorTest` | WireMock | retries (5xx / 429 / timeout), no retry on 4xx, concurrency limit, `Retry-After`, backoff |
+| `AdaptiveConcurrencyLimiterTest` | Unit | limit halves on 429, floor/ceiling, one decrease per burst, recovery, blocking |
 | `ArticleUsersClientTest`, `ArticlesClientTest` | WireMock | query building, exact-match user, **URL encoding on the wire** |
 | `AuthorHistoryControllerTest` | `@WebMvcTest` | bare-array response, 400 / 404 / 502 / 504 problem details, path decoding |
 | `AuthorHistoryIntegrationTest` | Full stack + WireMock | multi-page happy path, 404, 502 after retries, encoded usernames |
@@ -109,12 +110,15 @@ All settings can be overridden with environment variables. Defaults are in `src/
 |---------|---------|-------------|
 | `SERVER_PORT` | `8080` | HTTP port |
 | `UPSTREAM_BASE_URL` | `https://jsonmock.hackerrank.com` | Upstream API base URL |
-| `UPSTREAM_MAX_CONCURRENCY` | `5` | Maximum parallel upstream calls |
+| `UPSTREAM_MAX_CONCURRENCY` | `5` | Upper limit (and starting value) of parallel upstream calls, per instance |
+| `UPSTREAM_MIN_CONCURRENCY` | `1` | Lower limit: on HTTP 429 the limit halves, but not below this |
+| `UPSTREAM_CONCURRENCY_RECOVERY_SUCCESSES` | `10` | Consecutive successes before the limit grows by 1 |
 | `UPSTREAM_CONNECT_TIMEOUT` | `2s` | Connect timeout |
 | `UPSTREAM_READ_TIMEOUT` | `5s` | Read timeout per call |
 | `UPSTREAM_OVERALL_TIMEOUT` | `15s` | Time budget for one whole request |
 | `UPSTREAM_RETRY_MAX_ATTEMPTS` | `3` | Attempts per upstream call |
-| `UPSTREAM_RETRY_BACKOFF` | `200ms` | Delay between retries |
+| `UPSTREAM_RETRY_BACKOFF` | `200ms` | First retry delay; doubles each retry, with jitter |
+| `UPSTREAM_RETRY_MAX_BACKOFF` | `2s` | Maximum retry delay, including any `Retry-After` value |
 | `UPSTREAM_MAX_PAGES` | `100` | Safety cap; authors with more pages get a `502` instead of a truncated list |
 | `UPSTREAM_ARTICLE_USERS_PATH` | `/api/article_users` | Users API path |
 | `UPSTREAM_ARTICLES_PATH` | `/api/articles` | Articles API path |

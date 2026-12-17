@@ -7,3 +7,4 @@ upstream:
   retry:
     max-attempts: 3
     backoff: 10ms
+    max-backoff: 50ms

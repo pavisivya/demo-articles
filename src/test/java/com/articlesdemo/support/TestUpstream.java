@@ -18,9 +18,14 @@ public final class TestUpstream {
 
     public static UpstreamProperties props(String baseUrl, int maxConcurrency, Duration readTimeout,
             int maxAttempts) {
-        return new UpstreamProperties(baseUrl, "/api/article_users", "/api/articles", maxConcurrency,
-                Duration.ofMillis(500), readTimeout, Duration.ofSeconds(5),
-                new UpstreamProperties.Retry(maxAttempts, Duration.ofMillis(10)), 100);
+        return props(baseUrl, new UpstreamProperties.Concurrency(1, maxConcurrency, 10), readTimeout,
+                new UpstreamProperties.Retry(maxAttempts, Duration.ofMillis(10), Duration.ofMillis(1500)));
+    }
+
+    public static UpstreamProperties props(String baseUrl, UpstreamProperties.Concurrency concurrency,
+            Duration readTimeout, UpstreamProperties.Retry retry) {
+        return new UpstreamProperties(baseUrl, "/api/article_users", "/api/articles", 10, concurrency,
+                Duration.ofMillis(500), readTimeout, Duration.ofSeconds(5), retry, 100);
     }
 
     public static UpstreamHttpExecutor executor(UpstreamProperties props) {

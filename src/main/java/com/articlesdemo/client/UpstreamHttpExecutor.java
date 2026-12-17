@@ -1,14 +1,24 @@
 package com.articlesdemo.client;
 
+import com.articlesdemo.client.AdaptiveConcurrencyLimiter.Outcome;
+import com.articlesdemo.client.AdaptiveConcurrencyLimiter.Permit;
 import com.articlesdemo.config.UpstreamProperties;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.http.HttpTimeoutException;
-import java.util.concurrent.Semaphore;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
@@ -20,12 +30,14 @@ import org.springframework.web.util.UriBuilder;
 /**
  * Runs GET calls against the upstream API with:
  * <ul>
- *   <li>a global cap on in-flight calls ({@code upstream.max-concurrency}),</li>
- *   <li>retry with fixed backoff on I/O errors, timeouts, 5xx and 429,</li>
- *   <li>no retry on other 4xx or unreadable responses,</li>
+ *   <li>an adaptive cap on in-flight calls ({@link AdaptiveConcurrencyLimiter}): lowered on 429, recovered
+ *       on success, always within {@code upstream.concurrency.min..max};</li>
+ *   <li>retry on I/O errors, timeouts, 5xx and 429; waits honor {@code Retry-After}, otherwise exponential
+ *       backoff with jitter, always capped at {@code upstream.retry.max-backoff};</li>
+ *   <li>no retry on other 4xx or unreadable responses;</li>
  *   <li>mapping to {@link UpstreamException} / {@link UpstreamTimeoutException}.</li>
  * </ul>
- * The permit is held only while a request is in flight, not during backoff.
+ * A permit is held only while a request is in flight, not during the retry wait.
  */
 @Component
 public class UpstreamHttpExecutor {
@@ -33,13 +45,21 @@ public class UpstreamHttpExecutor {
     private static final Logger log = LoggerFactory.getLogger(UpstreamHttpExecutor.class);
 
     private final RestClient restClient;
-    private final Semaphore permits;
+    private final AdaptiveConcurrencyLimiter limiter;
     private final UpstreamProperties.Retry retry;
+    private final Clock clock;
 
+    @Autowired
     public UpstreamHttpExecutor(RestClient upstreamRestClient, UpstreamProperties props) {
-        this.restClient = upstreamRestClient;
-        this.permits = new Semaphore(props.maxConcurrency(), true);
+        this(upstreamRestClient, props, Clock.systemUTC());
+    }
+
+    UpstreamHttpExecutor(RestClient restClient, UpstreamProperties props, Clock clock) {
+        this.restClient = restClient;
+        UpstreamProperties.Concurrency c = props.concurrency();
+        this.limiter = new AdaptiveConcurrencyLimiter(c.min(), c.max(), c.recoverySuccesses());
         this.retry = props.retry();
+        this.clock = clock;
     }
 
     /**
@@ -51,7 +71,7 @@ public class UpstreamHttpExecutor {
         RuntimeException last = null;
         for (int attempt = 1; attempt <= retry.maxAttempts(); attempt++) {
             if (attempt > 1) {
-                sleep(what);
+                sleep(retryDelay(last, attempt), what);
             }
             try {
                 return callOnce(uri, type, what);
@@ -67,34 +87,104 @@ public class UpstreamHttpExecutor {
         throw translate(last, what);
     }
 
+    /** Current adaptive concurrency limit (for tests and diagnostics). */
+    public int currentConcurrencyLimit() {
+        return limiter.currentLimit();
+    }
+
     private <T> T callOnce(Function<UriBuilder, URI> uri, ParameterizedTypeReference<T> type, String what) {
-        acquire(what);
+        Permit permit = acquire(what);
+        Outcome outcome = Outcome.OTHER_FAILURE;
         long start = System.nanoTime();
         try {
             T body = restClient.get().uri(uri).retrieve().body(type);
+            outcome = Outcome.SUCCESS;
             log.debug("Upstream call {} took {} ms", what, (System.nanoTime() - start) / 1_000_000);
             return body;
+        } catch (HttpStatusCodeException e) {
+            if (isThrottled(e)) {
+                outcome = Outcome.THROTTLED;
+            }
+            throw e;
         } finally {
-            permits.release();
+            limiter.release(permit, outcome);
         }
     }
 
-    private void acquire(String what) {
+    private Permit acquire(String what) {
         try {
-            permits.acquire();
+            return limiter.acquire();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new UpstreamException("Interrupted while waiting to call upstream " + what, e);
         }
     }
 
-    private void sleep(String what) {
+    private void sleep(Duration delay, String what) {
         try {
-            Thread.sleep(retry.backoff());
+            Thread.sleep(delay);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new UpstreamException("Interrupted while retrying upstream " + what, e);
         }
+    }
+
+    /** {@code Retry-After} if present (429/503), else exponential backoff with jitter; capped at max-backoff. */
+    Duration retryDelay(RuntimeException failure, int attempt) {
+        Duration delay = retryAfter(failure).orElseGet(() -> exponentialWithJitter(attempt));
+        return min(delay, retry.maxBackoff());
+    }
+
+    /** Equal jitter: half the exponential delay is fixed, the other half random. */
+    Duration exponentialWithJitter(int attempt) {
+        long baseMs = retry.backoff().toMillis();
+        long capMs = retry.maxBackoff().toMillis();
+        int exponent = Math.min(Math.max(attempt - 2, 0), 30);
+        long expMs = Math.min(capMs, baseMs << exponent);
+        long half = expMs / 2;
+        return Duration.ofMillis(half + ThreadLocalRandom.current().nextLong(expMs - half + 1));
+    }
+
+    private Optional<Duration> retryAfter(RuntimeException failure) {
+        if (!(failure instanceof HttpStatusCodeException http)) {
+            return Optional.empty();
+        }
+        int status = http.getStatusCode().value();
+        if (status != HttpStatus.TOO_MANY_REQUESTS.value() && status != HttpStatus.SERVICE_UNAVAILABLE.value()) {
+            return Optional.empty();
+        }
+        HttpHeaders headers = http.getResponseHeaders();
+        String value = headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER);
+        return parseRetryAfter(value);
+    }
+
+    /** Parses {@code Retry-After} as delta-seconds or an HTTP date; invalid values are ignored. */
+    Optional<Duration> parseRetryAfter(String value) {
+        if (value == null || value.isBlank()) {
+            return Optional.empty();
+        }
+        String v = value.trim();
+        try {
+            long seconds = Long.parseLong(v);
+            return seconds < 0 ? Optional.empty() : Optional.of(Duration.ofSeconds(seconds));
+        } catch (NumberFormatException ignored) {
+            // not delta-seconds; try HTTP date
+        }
+        try {
+            ZonedDateTime at = ZonedDateTime.parse(v, DateTimeFormatter.RFC_1123_DATE_TIME);
+            Duration until = Duration.between(clock.instant(), at.toInstant());
+            return Optional.of(until.isNegative() ? Duration.ZERO : until);
+        } catch (DateTimeParseException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static Duration min(Duration a, Duration b) {
+        return a.compareTo(b) <= 0 ? a : b;
+    }
+
+    private static boolean isThrottled(HttpStatusCodeException e) {
+        return e.getStatusCode().value() == HttpStatus.TOO_MANY_REQUESTS.value();
     }
 
     private static boolean isRetryable(RuntimeException e) {
@@ -102,8 +192,7 @@ public class UpstreamHttpExecutor {
             return false; // interrupted / cancelled
         }
         if (e instanceof HttpStatusCodeException http) {
-            return http.getStatusCode().is5xxServerError()
-                    || http.getStatusCode().value() == HttpStatus.TOO_MANY_REQUESTS.value();
+            return http.getStatusCode().is5xxServerError() || isThrottled(http);
         }
         return e instanceof ResourceAccessException && !isInterrupted(e);
     }
