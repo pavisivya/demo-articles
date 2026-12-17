@@ -1,0 +1,75 @@
+# Progress Tracker — Articles-Demo
+
+> Task definitions: [ImplementationPlan.md](ImplementationPlan.md) · Design: [Design.md](Design.md)
+>
+> **Update this file at the end of every task** (status, Resume Here, Session Log), then commit.
+
+---
+
+## Resume Here
+
+- **Current phase:** Phase 1 — Implementation & unit tests (local)
+- **Next task:** `P1-01` Project scaffold
+- **State of tree:** Docs only (Design.md, ImplementationPlan.md, Progress.md, README.md). No code yet.
+- **Notes for next session:** Local machine has JDK 25 — project compiles with `--release 21`; Maven 3.9.11 and Docker 28.5 available.
+
+---
+
+## Phase 1 — Implementation & Unit Tests
+
+| ID | Task | Status | Commit | Notes |
+|----|------|--------|--------|-------|
+| P1-01 | Project scaffold | ⬜ Todo | | |
+| P1-02 | Configuration properties & profiles | ⬜ Todo | | |
+| P1-03 | Upstream DTOs | ⬜ Todo | | |
+| P1-04 | HTTP client & execution infrastructure | ⬜ Todo | | |
+| P1-05 | ArticleUsersClient | ⬜ Todo | | |
+| P1-06 | ArticlesClient | ⬜ Todo | | |
+| P1-07 | HistoryAssembler | ⬜ Todo | | |
+| P1-08 | AuthorHistoryService | ⬜ Todo | | |
+| P1-09 | REST controller & error handling | ⬜ Todo | | |
+| P1-10 | End-to-end integration test | ⬜ Todo | | |
+| P1-11 | Observability basics | ⬜ Todo | | |
+| P1-12 | Code quality gate | ⬜ Todo | | |
+| P1-13 | README & Phase 1 wrap-up | ⬜ Todo | | |
+
+**Phase 1 progress:** 0 / 13
+
+## Phase 2 — Docker (not started)
+
+| ID | Task | Status |
+|----|------|--------|
+| P2-01 | Dockerfile | ⬜ Todo |
+| P2-02 | docker-compose | ⬜ Todo |
+| P2-03 | Tests in Docker | ⬜ Todo |
+| P2-04 | README Docker section | ⬜ Todo |
+
+## Phase 3 — Hardening (not started)
+
+| ID | Task | Status |
+|----|------|--------|
+| P3-01 | Caching | ⬜ Todo |
+| P3-02 | Metrics | ⬜ Todo |
+| P3-03 | Live smoke test | ⬜ Todo |
+| P3-04 | Cloud logging / Helm values mapping | ⬜ Todo |
+
+Legend: `⬜ Todo` · `🟡 In progress` · `✅ Done` · `⛔ Blocked`
+
+---
+
+## Decisions / Deviations
+
+Record anything that differs from Design.md or ImplementationPlan.md here.
+
+| Date | Task | Decision / Deviation | Reason |
+|------|------|----------------------|--------|
+| 2026-12-17 | — | Design decisions finalized (Design.md §12) | User review |
+| 2026-12-17 | — | URL encoding: outbound URLs built only from URI template variables; exact-wire-format tests added to P1-05/06; inbound path handling test added to P1-09 (Design §4.1) | Avoid double-encoding, `+`/`&` handling and parameter injection |
+
+---
+
+## Session Log
+
+| Date | Summary |
+|------|---------|
+| 2026-12-17 | Design.md drafted and clarified; ImplementationPlan.md and Progress.md created; README updated with local test instructions. Next: P1-01. |
